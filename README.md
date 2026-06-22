@@ -197,6 +197,12 @@ Predicted IPL First Innings Score: 181 Runs
 
 ---
 
+## 🎥 Demo Video
+
+Watch the project demo here:
+
+https://drive.google.com/file/d/1kgATkNEuLmXfJ3DJ1oVJG-mwuSBCKhGF/view?usp=sharing
+
 ## 🌟 Key Features
 
 - IPL score prediction using Machine Learning
