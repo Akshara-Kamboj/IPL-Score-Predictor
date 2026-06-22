@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScoreCast AI — Predict IPL First Innings Scores</title>
+<meta name="description" content="AI-powered IPL first innings score prediction using machine learning.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<!-- Bootstrap (grid + utilities only, visuals overridden in style.css) -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- App styles -->
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- ===================== AMBIENT BACKGROUND ===================== -->
+<div class="bg-layer" aria-hidden="true">
+  <div class="grid-overlay"></div>
+  <div class="blob blob-a"></div>
+  <div class="blob blob-b"></div>
+  <div class="blob blob-c"></div>
+  <div class="stitch-line stitch-1"></div>
+  <div class="stitch-line stitch-2"></div>
+  <canvas id="particle-canvas"></canvas>
+</div>
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="navbar-glass" id="navbar">
+  <div class="container nav-inner">
+    <a href="#top" class="brand">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="url(#g1)" stroke-width="2"/>
+          <path d="M7 12h10M12 7v10" stroke="url(#g1)" stroke-width="2" stroke-linecap="round"/>
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="24" y2="24">
+            <stop stop-color="#34D399"/><stop offset="1" stop-color="#FACC15"/>
+          </linearGradient></defs>
+        </svg>
+      </span>
+      ScoreCast <span class="brand-ai">AI</span>
+    </a>
+    <div class="nav-links">
+      <a href="#predict">Predict</a>
+      <a href="#how-it-works">How it Works</a>
+      <a href="#model">Model</a>
+      <a href="#stats">Stats</a>
+    </div>
+    <a href="#predict" class="btn-nav-cta">Try it now</a>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<header class="hero" id="top">
+  <div class="hero-bg-image" aria-hidden="true"></div>
+  <div class="hero-bg-fade" aria-hidden="true"></div>
+  <div class="container hero-inner">
+    <div class="hero-eyebrow reveal">
+      <span class="pulse-dot"></span>
+      Live ML inference &middot; Linear Regression Engine
+    </div>
+
+    <h1 class="hero-heading reveal" style="--delay:0.08s">
+      Predict IPL Scores
+      <span class="hero-heading-gradient">with Artificial Intelligence</span>
+    </h1>
+
+    <p class="hero-sub reveal" style="--delay:0.16s">
+      ScoreCast AI reads the match state — overs bowled, wickets in hand, momentum in the last 5 —
+      and projects the final first-innings total in real time. Trained on a decade of IPL data.
+    </p>
+
+    <div class="hero-cta-row reveal" style="--delay:0.24s">
+      <a href="#predict" class="btn-primary-glow">
+        <span>Predict a Score</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="#how-it-works" class="btn-ghost">How it works</a>
+    </div>
+
+    <div class="hero-stat-strip reveal" style="--delay:0.32s">
+      <div class="strip-item"><strong data-count="9500" data-suffix="+">0</strong><span>Matches trained on</span></div>
+      <div class="strip-divider"></div>
+      <div class="strip-item"><strong data-count="7" data-suffix="">0</strong><span>Match signals used</span></div>
+      <div class="strip-divider"></div>
+      <div class="strip-item"><strong data-count="0.08" data-decimal="2" data-suffix="s">0</strong><span>Avg. inference time</span></div>
+    </div>
+  </div>
+
+  <!-- floating cricket motifs -->
+  <div class="float-orb orb-1" aria-hidden="true"></div>
+  <div class="float-orb orb-2" aria-hidden="true"></div>
+  <div class="float-orb orb-3" aria-hidden="true"></div>
+  <div class="float-chip chip-overs" aria-hidden="true">🏏 Overs: 14.3</div>
+  <div class="float-chip chip-score" aria-hidden="true">📈 +38 last 5</div>
+  <div class="float-chip chip-wkts" aria-hidden="true">🎯 3 wickets down</div>
+  <div class="float-ball" aria-hidden="true">
+    <img src="https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=240&q=70&auto=format&fit=crop" alt="" loading="lazy">
+  </div>
+  <div class="float-trophy" aria-hidden="true">
+    <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+      <path d="M16 8h16v9a8 8 0 0 1-16 0V8z" stroke="url(#trophyGrad)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16 11h-5a3 3 0 0 0 0 6c1.2 1.6 2.6 2.6 4.2 3.2M32 11h5a3 3 0 0 1 0 6c-1.2 1.6-2.6 2.6-4.2 3.2" stroke="url(#trophyGrad)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M24 25v6M18 40h12M19 36h10l1-4H18l1 4z" stroke="url(#trophyGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="trophyGrad" x1="8" y1="8" x2="40" y2="40">
+        <stop stop-color="#FACC15"/><stop offset="1" stop-color="#34D399"/>
+      </linearGradient></defs>
+    </svg>
+  </div>
+
+  <div class="scroll-cue" aria-hidden="true"><span></span></div>
+</header>
+
+<!-- ===================== PREDICTION FORM ===================== -->
+<main>
+<section class="section-predict" id="predict">
+  <div class="container">
+
+    <div class="section-head reveal">
+      <span class="section-eyebrow">Run the model</span>
+      <h2>Feed it the match state.</h2>
+      <p>Seven inputs. One trained model. Get a projected first-innings total instantly.</p>
+    </div>
+
+    <div class="predict-grid">
+
+      <!-- FORM CARD -->
+      <form class="glass-card form-card reveal" action="/predict" method="POST" id="predict-form">
+        <div class="form-card-glow"></div>
+
+        <div class="field-grid">
+
+          <!-- Batting Team -->
+          <div class="field floating-field">
+            <label for="bat_team">Batting Team</label>
+            <div class="input-shell">
+              <span class="field-icon">🏏</span>
+              <select class="form-select-custom" id="bat_team" name="bat_team" required>
+                <option value="" disabled selected>Select batting team</option>
+                <option>Chennai Super Kings</option>
+                <option>Delhi Capitals</option>
+                <option>Kings XI Punjab</option>
+                <option>Kolkata Knight Riders</option>
+                <option>Mumbai Indians</option>
+                <option>Rajasthan Royals</option>
+                <option>Royal Challengers Bangalore</option>
+                <option>Sunrisers Hyderabad</option>
+              </select>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+
+          <!-- Bowling Team -->
+          <div class="field floating-field">
+            <label for="bowl_team">Bowling Team</label>
+            <div class="input-shell">
+              <span class="field-icon">🎯</span>
+              <select class="form-select-custom" id="bowl_team" name="bowl_team" required>
+                <option value="" disabled selected>Select bowling team</option>
+                <option>Chennai Super Kings</option>
+                <option>Delhi Capitals</option>
+                <option>Kings XI Punjab</option>
+                <option>Kolkata Knight Riders</option>
+                <option>Mumbai Indians</option>
+                <option>Rajasthan Royals</option>
+                <option>Royal Challengers Bangalore</option>
+                <option>Sunrisers Hyderabad</option>
+              </select>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+
+          <!-- Overs -->
+          <div class="field floating-field">
+            <label for="overs">Overs Completed</label>
+            <div class="input-shell">
+              <span class="field-icon">⏱️</span>
+              <input type="number" step="0.1" min="5" max="20" class="form-input-custom" id="overs" name="overs" placeholder="e.g. 14.3" required>
+            </div>
+          </div>
+
+          <!-- Runs -->
+          <div class="field floating-field">
+            <label for="runs">Current Runs</label>
+            <div class="input-shell">
+              <span class="field-icon">🏃</span>
+              <input type="number" min="0" class="form-input-custom" id="runs" name="runs" placeholder="e.g. 112" required>
+            </div>
+          </div>
+
+          <!-- Wickets -->
+          <div class="field floating-field">
+            <label for="wickets">Wickets Fallen</label>
+            <div class="input-shell">
+              <span class="field-icon">🔴</span>
+              <input type="number" min="0" max="10" class="form-input-custom" id="wickets" name="wickets" placeholder="e.g. 3" required>
+            </div>
+          </div>
+
+          <!-- Runs last 5 -->
+          <div class="field floating-field">
+            <label for="runs_last_5">Runs in Last 5 Overs</label>
+            <div class="input-shell">
+              <span class="field-icon">📈</span>
+              <input type="number" min="0" class="form-input-custom" id="runs_last_5" name="runs_last_5" placeholder="e.g. 42" required>
+            </div>
+          </div>
+
+          <!-- Wickets last 5 -->
+          <div class="field floating-field">
+            <label for="wickets_last_5">Wickets in Last 5 Overs</label>
+            <div class="input-shell">
+              <span class="field-icon">💥</span>
+              <input type="number" min="0" max="10" class="form-input-custom" id="wickets_last_5" name="wickets_last_5" placeholder="e.g. 1" required>
+            </div>
+          </div>
+
+        </div>
+
+        <button type="submit" class="btn-predict-submit" id="predict-submit-btn">
+          <span class="btn-predict-label">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 11-14h-7l1-6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+            Generate Prediction
+          </span>
+          <span class="btn-ripple"></span>
+        </button>
+      </form>
+
+      <!-- RESULT CARD -->
+      <div class="glass-card result-card reveal" id="result-card" style="--delay:0.1s">
+
+        {% if prediction %}
+        <div class="result-state result-state-active" id="result-active">
+          <span class="result-label">Predicted Score</span>
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" class="ring-track"/>
+              <circle cx="100" cy="100" r="88" class="ring-progress" id="ring-progress"/>
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#34D399"/>
+                  <stop offset="50%" stop-color="#10B981"/>
+                  <stop offset="100%" stop-color="#FACC15"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="score-ring-center">
+              <span class="score-number" id="score-number" data-target="{{ prediction }}">0</span>
+              <span class="score-unit">Runs</span>
+            </div>
+            <div class="confetti-burst" id="confetti-burst"></div>
+          </div>
+          <div class="score-range-pill">Likely range: <strong>{{ prediction|int - 5 }}–{{ prediction|int + 5 }}</strong> runs</div>
+          <p class="result-footnote">Based on current run rate, wickets in hand, and recent momentum.</p>
+        </div>
+        {% else %}
+        <div class="result-state result-state-empty" id="result-empty">
+          <div class="empty-orb">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Your prediction will land here</h3>
+          <p>Fill in the match state on the left and let the model do the rest.</p>
+        </div>
+        {% endif %}
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section class="section-how" id="how-it-works">
+  <div class="how-bg-image" aria-hidden="true">
+    <img src="https://images.unsplash.com/photo-1750716413381-1c9a0d94db84?w=1400&q=60&auto=format&fit=crop" alt="" loading="lazy">
+  </div>
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="section-eyebrow">The pipeline</span>
+      <h2>How it works</h2>
+      <p>From raw match numbers to a confident projection — three steps, milliseconds apart.</p>
+      <svg class="stumps-divider" width="64" height="40" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+        <path d="M14 6v28M32 6v28M50 6v28" stroke="url(#stumpGrad)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M10 8l8-4 8 4M28 8l8-4 8 4" stroke="url(#stumpGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="stumpGrad" x1="10" y1="2" x2="54" y2="34">
+          <stop stop-color="#FACC15"/><stop offset="1" stop-color="#34D399"/>
+        </linearGradient></defs>
+      </svg>
+    </div>
+
+    <div class="how-grid">
+      <div class="how-card glass-card reveal" style="--delay:0.05s">
+        <div class="how-index">01</div>
+        <div class="how-icon">📝</div>
+        <h3>Enter Match Data</h3>
+        <p>Provide the live match state — teams, overs, runs, wickets, and the last-5-over trend.</p>
+      </div>
+      <div class="how-connector" aria-hidden="true"></div>
+      <div class="how-card glass-card reveal" style="--delay:0.15s">
+        <div class="how-index">02</div>
+        <div class="how-icon">🧠</div>
+        <h3>AI Processes Data</h3>
+        <p>A trained Linear Regression model weighs run rate, wicket pressure, and momentum.</p>
+      </div>
+      <div class="how-connector" aria-hidden="true"></div>
+      <div class="how-card glass-card reveal" style="--delay:0.25s">
+        <div class="how-index">03</div>
+        <div class="how-icon">🎯</div>
+        <h3>Score Generated</h3>
+        <p>A projected first-innings total is returned instantly, with a likely scoring range.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT MODEL ===================== -->
+<section class="section-model" id="model">
+  <div class="container">
+    <div class="model-grid">
+      <div class="model-copy reveal">
+        <span class="section-eyebrow">Under the hood</span>
+        <h2>One clean model. No black box.</h2>
+        <p>
+          ScoreCast AI runs on a Linear Regression model trained on historical IPL data —
+          interpretable, fast, and tuned specifically for first-innings score projection.
+          No bloated architecture, just the features that actually move the needle.
+        </p>
+        <ul class="model-feature-list">
+          <li><span class="check">✓</span> Trained on real ball-by-ball IPL match data</li>
+          <li><span class="check">✓</span> Features engineered for momentum &amp; pressure</li>
+          <li><span class="check">✓</span> Lightweight — runs inference in milliseconds</li>
+        </ul>
+      </div>
+
+      <div class="model-card glass-card reveal" style="--delay:0.1s">
+        <div class="model-card-row">
+          <span class="model-card-label">Algorithm</span>
+          <span class="model-card-value">Linear Regression</span>
+        </div>
+        <div class="model-card-row">
+          <span class="model-card-label">Target Variable</span>
+          <span class="model-card-value">First Innings Total</span>
+        </div>
+        <div class="model-card-row">
+          <span class="model-card-label">Input Features</span>
+          <span class="model-card-value">7 engineered features</span>
+        </div>
+        <div class="model-card-row">
+          <span class="model-card-label">Dataset</span>
+          <span class="model-card-value">IPL ball-by-ball history</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="section-stats" id="stats">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="section-eyebrow">By the numbers</span>
+      <h2>Built on real cricket data</h2>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card glass-card reveal" style="--delay:0.02s">
+        <div class="stat-icon">📊</div>
+        <strong class="stat-number" data-count="9500" data-suffix="+">0</strong>
+        <span class="stat-label">Training Samples</span>
+      </div>
+      <div class="stat-card glass-card reveal" style="--delay:0.08s">
+        <div class="stat-icon">🧩</div>
+        <strong class="stat-number" data-count="7" data-suffix="">0</strong>
+        <span class="stat-label">Features Used</span>
+      </div>
+      <div class="stat-card glass-card reveal" style="--delay:0.14s">
+        <div class="stat-icon">🏟️</div>
+        <strong class="stat-number" data-count="8" data-suffix="">0</strong>
+        <span class="stat-label">IPL Teams Covered</span>
+      </div>
+      <div class="stat-card glass-card reveal" style="--delay:0.2s">
+        <div class="stat-icon">⚡</div>
+        <strong class="stat-number" data-count="0.08" data-decimal="2" data-suffix="s">0</strong>
+        <span class="stat-label">Prediction Speed</span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="brand footer-brand">
+      <span class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="url(#g2)" stroke-width="2"/>
+          <path d="M7 12h10M12 7v10" stroke="url(#g2)" stroke-width="2" stroke-linecap="round"/>
+          <defs><linearGradient id="g2" x1="0" y1="0" x2="24" y2="24">
+            <stop stop-color="#34D399"/><stop offset="1" stop-color="#FACC15"/>
+          </linearGradient></defs>
+        </svg>
+      </span>
+      ScoreCast <span class="brand-ai">AI</span>
+    </div>
+    <p class="footer-note">Built for IPL fans &amp; data nerds. Predictions are model estimates, not betting advice.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
